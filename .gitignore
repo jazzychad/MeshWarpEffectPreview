@@ -29,4 +29,6 @@ DerivedData/
 ## Gcc Patch
 /*.gcno
 
+.build/
+
 CLAUDE.md

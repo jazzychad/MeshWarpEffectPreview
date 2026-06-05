@@ -4,12 +4,12 @@
 import Foundation
 import SwiftUI
 
-public struct MeshPointPair {
-    let a: CGPoint
-    let b: CGPoint
+public struct MeshPointPair: Sendable {
+    let from: CGPoint
+    let to: CGPoint
 }
 
-public struct MeshFace {
+public struct MeshFace: Sendable {
     var i0: UInt32
     var i1: UInt32
     var i2: UInt32
@@ -30,7 +30,15 @@ public struct MeshWarpEffectModifier: ViewModifier {
 
 
     public func body(content: Content) -> some View {
-        content
+        // Compute shader arguments here on the main actor and capture them as
+        // Sendable values (Data/Float), since the visualEffect closure is
+        // @Sendable and may run off the main actor.
+        let pointsData = self.pointsData
+        let trisData = self.trisData
+        let pointCount = Float(pointPairs.count * 2)
+        let triCount = Float(faces.count * 2)
+
+        return content
             .visualEffect { v, proxy in
                 v.distortionEffect(
                     .init(
@@ -39,8 +47,8 @@ public struct MeshWarpEffectModifier: ViewModifier {
                             .float2(.init(x: proxy.size.width, y: proxy.size.height)),
                             .data(pointsData),
                             .data(trisData),
-                            .float(Float(pointPairs.count * 2)),
-                            .float(Float(tris.count)),
+                            .float(pointCount),
+                            .float(triCount),
                         ]
                     ),
                     maxSampleOffset: maxSampleOffset
@@ -65,8 +73,8 @@ public struct MeshWarpEffectModifier: ViewModifier {
     var pointsData: Data {
         var points: [SIMD2<Float>] = []
         for pair in pointPairs {
-            points.append(SIMD2<Float>.init(Float(pair.a.x), Float(pair.a.y)))
-            points.append(SIMD2<Float>.init(Float(pair.b.x), Float(pair.b.y)))
+            points.append(SIMD2<Float>.init(Float(pair.from.x), Float(pair.from.y)))
+            points.append(SIMD2<Float>.init(Float(pair.to.x), Float(pair.to.y)))
         }
 
         let d: Data = points.withUnsafeBufferPointer { unsafePtr in
