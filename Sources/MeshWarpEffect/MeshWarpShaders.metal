@@ -1,6 +1,6 @@
 //
 //  Shaders.metal
-//  GenieEffect
+//  MeshWarpEffect
 //
 //  Created by Chad Etzel on 1/13/26.
 //
