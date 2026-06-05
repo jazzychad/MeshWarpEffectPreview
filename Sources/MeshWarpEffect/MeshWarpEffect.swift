@@ -7,6 +7,11 @@ import SwiftUI
 public struct MeshPointPair: Sendable {
     let from: CGPoint
     let to: CGPoint
+
+    public init(from: CGPoint, to: CGPoint) {
+        self.from = from
+        self.to = to
+    }
 }
 
 public struct MeshFace: Sendable {
@@ -14,6 +19,13 @@ public struct MeshFace: Sendable {
     var i1: UInt32
     var i2: UInt32
     var i3: UInt32
+
+    public init(i0: UInt32, i1: UInt32, i2: UInt32, i3: UInt32) {
+        self.i0 = i0
+        self.i1 = i1
+        self.i2 = i2
+        self.i3 = i3
+    }
 }
 
 private struct TriFace {
@@ -28,11 +40,17 @@ public struct MeshWarpEffectModifier: ViewModifier {
     let faces: [MeshFace]
     let maxSampleOffset: CGSize
 
+    public init(pointPairs: [MeshPointPair], faces: [MeshFace], maxSampleOffset: CGSize) {
+        self.pointPairs = pointPairs
+        self.faces = faces
+        self.maxSampleOffset = maxSampleOffset
+    }
 
     public func body(content: Content) -> some View {
         // Compute shader arguments here on the main actor and capture them as
-        // Sendable values (Data/Float), since the visualEffect closure is
-        // @Sendable and may run off the main actor.
+        // Sendable values (Data/Float/ShaderFunction), since the visualEffect
+        // closure is @Sendable and may run off the main actor.
+        let function = ShaderFunction(library: .bundle(.module), name: "meshTransformTrisQuads")
         let pointsData = self.pointsData
         let trisData = self.trisData
         let pointCount = Float(pointPairs.count * 2)
@@ -42,7 +60,7 @@ public struct MeshWarpEffectModifier: ViewModifier {
             .visualEffect { v, proxy in
                 v.distortionEffect(
                     .init(
-                        function: .init(library: .default, name: "meshTransformTrisQuads"),
+                        function: function,
                         arguments: [
                             .float2(.init(x: proxy.size.width, y: proxy.size.height)),
                             .data(pointsData),
@@ -89,6 +107,26 @@ public struct MeshWarpEffectModifier: ViewModifier {
             return Data(buffer: unsafePtr)
         }
         return d
+    }
+}
+
+extension View {
+    /// Warps the view by mapping each mesh vertex from its original (`from`)
+    /// position to its warped (`to`) position. Vertex positions are in
+    /// normalized [0, 1] UV space of the view. Faces are quads of vertex
+    /// indices into `pointPairs`, listed in perimeter order.
+    public func meshWarpEffect(
+        pointPairs: [MeshPointPair],
+        faces: [MeshFace],
+        maxSampleOffset: CGSize
+    ) -> some View {
+        modifier(
+            MeshWarpEffectModifier(
+                pointPairs: pointPairs,
+                faces: faces,
+                maxSampleOffset: maxSampleOffset
+            )
+        )
     }
 }
 
