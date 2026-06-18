@@ -2,6 +2,8 @@
 
 A SwiftUI view modifier that warps any view through a 2D mesh of control points, rendered entirely on the GPU with a Metal distortion shader. The view stays fully live — no snapshotting — so you can warp text, images, gradients, even interactive controls, and animate the mesh in real time.
 
+This package is released as a part of my Deep Dish Swift 2026 talk "Reverse Engineering the macOS Genie Animation" - [YouTube video here](https://www.youtube.com/watch?v=EhuiNybGjzA)).
+
 <table>
   <tr>
     <th>Identity mesh</th>
